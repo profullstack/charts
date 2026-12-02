@@ -91,6 +91,15 @@ describe('new chart types', () => {
     expect(live()).toBe('Total: 120');
   });
 
+  it('waterfall drops value labels that would collide on a narrow chart', () => {
+    const steps = { Start: 42900, New: 6400, Expansion: 2100, Contraction: -900, Churn: -1300 };
+    $('#c').chart('waterfall', steps, { width: 900, total: true, format: '$,.0f' });
+    expect(document.querySelectorAll('#c .pfc-bar-value').length).toBe(6);
+    document.body.innerHTML = '<div id="c"></div>';
+    $('#c').chart('waterfall', steps, { width: 260, total: true, format: '$,.0f' });
+    expect(document.querySelectorAll('#c .pfc-bar-value').length).toBeLessThan(6);
+  });
+
   it('ranking sorts largest first', () => {
     $('#c').chart('ranking', { a: 1, b: 9, c: 5 });
     key('ArrowRight');
