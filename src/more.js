@@ -516,7 +516,10 @@ export const waterfall = chartType('waterfall', (el, data, o) => {
     const node = h('rect', { class: 'pfc-bar', x: x(b.label), y: top, width: x.bandwidth(), height: Math.max(1, Math.abs(y(b.from) - y(b.to))), rx: 2, style: `fill:${fill}` });
     g.append(node);
     // The sign is printed, so up and down never depend on color alone.
-    g.append(h('text', { class: 'pfc-bar-value', x: x(b.label) + x.bandwidth() / 2, y: top - 5, 'text-anchor': 'middle', 'aria-hidden': 'true', text: b.total ? fmt(b.value) : signed(b.value) }));
+    // Skip a label that would run into its neighbours on a narrow chart; the tooltip and
+    // the data table still carry every value.
+    const label = b.total ? fmt(b.value) : signed(b.value);
+    if (label.length * 6.6 <= x.step()) g.append(h('text', { class: 'pfc-bar-value', x: x(b.label) + x.bandwidth() / 2, y: top - 5, 'text-anchor': 'middle', 'aria-hidden': 'true', text: label }));
     if (i < bars.length - 1) g.append(h('line', { class: 'pfc-guide', x1: x(b.label) + x.bandwidth(), x2: x(bars[i + 1].label), y1: y(b.to), y2: y(b.to), 'aria-hidden': 'true' }));
     return { node, text: b.total ? `${b.label}: ${fmt(b.value)}` : `${b.label}: ${signed(b.value)}, running total ${fmt(b.to)}`, at: [m.left + x(b.label) + x.bandwidth() / 2, m.top + top] };
   });

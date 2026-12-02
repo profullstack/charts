@@ -151,6 +151,14 @@ The stylesheet is injected once (set `$.injectCss = false` and import
 .pfc { --pfc-c0: #0072B2; --pfc-up: #089981; --pfc-down: #F23645; --pfc-grid: #eee; --pfc-text: #222; --pfc-bg: #fff; }
 ```
 
+### With @profullstack/css
+
+On a page that uses [@profullstack/css](https://profullstack.com/css/), charts pick up its
+tokens on their own: ink, muted ink, surface, border, focus, success/danger (candle up/down),
+radius and the sans font. Light, dark and `data-theme="light|dark"` on `<html>` all follow the
+page, and the canvas trading chart repaints when the theme flips. No glue CSS needed. Any
+`--pfc-*` you set still wins. Example: https://profullstack.com/css/examples/charts.html
+
 ## Your own chart types
 
 ```js

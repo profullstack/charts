@@ -1,6 +1,6 @@
 {
   "name": "@profullstack/charts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Accessible charts with one call: $('#el').chart('pie', data). Line, area, bar, scatter, pie, donut, histogram, heatmap, calendar, gauge, radar, treemap, funnel, waterfall, boxplot, KPI, order-book depth and a live candlestick trading chart with indicators and buy/sell markers. Built on d3.",
   "type": "module",
   "main": "./src/index.js",

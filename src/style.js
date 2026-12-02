@@ -3,41 +3,46 @@
 // yours wins, and every color is a custom property.
 export const css = `
 :where(.pfc) {
-  --pfc-text: #1f2328;
-  --pfc-muted: #59636e;
-  --pfc-bg: #ffffff;
-  --pfc-grid: rgba(31, 35, 40, 0.1);
-  --pfc-axis: rgba(31, 35, 40, 0.35);
-  --pfc-crosshair: rgba(31, 35, 40, 0.6);
-  --pfc-up: #0b7a5c;
-  --pfc-down: #d1242f;
-  --pfc-focus: #0969da;
-  --pfc-radius: 8px;
+  /* Each color reads the @profullstack/css token first, so a chart on a page that uses
+     @profullstack/css matches it (light, dark and data-theme) with no extra CSS. */
+  --pfc-text: var(--pf-color-ink, #1f2328);
+  --pfc-muted: var(--pf-color-ink-muted, #59636e);
+  --pfc-bg: var(--pf-color-surface, #ffffff);
+  --pfc-grid: var(--pf-color-border, rgba(31, 35, 40, 0.1));
+  --pfc-axis: var(--pf-color-ink-muted, rgba(31, 35, 40, 0.35));
+  --pfc-crosshair: var(--pf-color-ink-muted, rgba(31, 35, 40, 0.6));
+  --pfc-up: var(--pf-color-success, #0b7a5c);
+  --pfc-down: var(--pf-color-danger, #d1242f);
+  --pfc-focus: var(--pf-color-focus, #0969da);
+  --pfc-radius: var(--pf-radius-md, 8px);
   color: var(--pfc-text);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 13px/1.4 var(--pf-font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   position: relative;
   display: block;
   min-width: 0;
 }
 @media (prefers-color-scheme: dark) {
-  :where(.pfc) {
-    --pfc-text: #e6edf3;
-    --pfc-muted: #9198a1;
-    --pfc-bg: #0d1117;
-    --pfc-grid: rgba(230, 237, 243, 0.1);
-    --pfc-axis: rgba(230, 237, 243, 0.35);
-    --pfc-crosshair: rgba(230, 237, 243, 0.6);
-    --pfc-up: #26a69a;
-    --pfc-down: #f7525f;
-    --pfc-focus: #4493f8;
+  :where(:root:not([data-theme="light"]) .pfc) {
+    --pfc-text: var(--pf-color-ink, #e6edf3);
+    --pfc-muted: var(--pf-color-ink-muted, #9198a1);
+    --pfc-bg: var(--pf-color-surface, #0d1117);
+    --pfc-grid: var(--pf-color-border, rgba(230, 237, 243, 0.1));
+    --pfc-axis: var(--pf-color-ink-muted, rgba(230, 237, 243, 0.35));
+    --pfc-crosshair: var(--pf-color-ink-muted, rgba(230, 237, 243, 0.6));
+    --pfc-up: var(--pf-color-success, #26a69a);
+    --pfc-down: var(--pf-color-danger, #f7525f);
+    --pfc-focus: var(--pf-color-focus, #4493f8);
     --pfc-c0: #56B4E9; --pfc-c1: #F0A050; --pfc-c2: #3CC79A; --pfc-c3: #E08FC0;
     --pfc-c4: #F0C040; --pfc-c5: #8FD3F5; --pfc-c6: #B79CE0; --pfc-c7: #A8A8A8;
   }
 }
 :where([data-theme="dark"] .pfc, .pfc[data-theme="dark"]) {
-  --pfc-text: #e6edf3; --pfc-muted: #9198a1; --pfc-bg: #0d1117;
-  --pfc-grid: rgba(230, 237, 243, 0.1); --pfc-axis: rgba(230, 237, 243, 0.35);
-  --pfc-crosshair: rgba(230, 237, 243, 0.6); --pfc-up: #26a69a; --pfc-down: #f7525f; --pfc-focus: #4493f8;
+  --pfc-text: var(--pf-color-ink, #e6edf3); --pfc-muted: var(--pf-color-ink-muted, #9198a1);
+  --pfc-bg: var(--pf-color-surface, #0d1117); --pfc-grid: var(--pf-color-border, rgba(230, 237, 243, 0.1));
+  --pfc-axis: var(--pf-color-ink-muted, rgba(230, 237, 243, 0.35));
+  --pfc-crosshair: var(--pf-color-ink-muted, rgba(230, 237, 243, 0.6));
+  --pfc-up: var(--pf-color-success, #26a69a); --pfc-down: var(--pf-color-danger, #f7525f);
+  --pfc-focus: var(--pf-color-focus, #4493f8);
   --pfc-c0: #56B4E9; --pfc-c1: #F0A050; --pfc-c2: #3CC79A; --pfc-c3: #E08FC0;
   --pfc-c4: #F0C040; --pfc-c5: #8FD3F5; --pfc-c6: #B79CE0; --pfc-c7: #A8A8A8;
 }

@@ -714,6 +714,19 @@ export function candlestick(el, data, opts = {}) {
     ro = new ResizeObserver(() => schedule());
     ro.observe(stage);
   }
+  // Canvas colors come from CSS custom properties, so repaint when the theme flips:
+  // the OS color scheme, or a data-theme attribute on <html>/<body> (as @profullstack/css uses).
+  let mo = null;
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) offs.push(on(mq, 'change', () => schedule()));
+  }
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    mo = new MutationObserver(() => schedule());
+    for (const t of [document.documentElement, document.body]) {
+      if (t) mo.observe(t, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+    }
+  }
 
   // ---------- public API ----------
   const api = {
@@ -844,6 +857,7 @@ export function candlestick(el, data, opts = {}) {
       destroyed = true;
       offs.forEach((f) => f());
       ro?.disconnect();
+      mo?.disconnect();
       el.replaceChildren();
       el.classList.remove('pfc', 'pfc-trading');
     },
