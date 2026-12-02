@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@profullstack/charts: accessible charts in one call</title>
+  <meta name="description" content="$('#el').chart('pie', data). Accessible line, area, bar, scatter, pie, donut and sparkline charts, plus a live candlestick trading chart with indicators. Open source, built on d3.">
+  <link rel="canonical" href="https://profullstack.com/charts/">
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --muted: #59636e; --line: rgba(127,127,127,.22); --code: #f6f8fa; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --code: #161b22; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 .3em; }
+    h2 { margin: 2.2em 0 .5em; font-size: 1.4rem; }
+    h3 { margin: 0 0 .6em; font-size: 1rem; }
+    p.lead { font-size: 1.15rem; color: var(--muted); max-width: 46em; margin: 0 0 1.2em; }
+    a { color: #0969da; }
+    @media (prefers-color-scheme: dark) { a { color: #4493f8; } }
+    pre, code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow: auto; margin: 0 0 12px; }
+    :not(pre) > code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+    .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+    .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+    .card pre { margin: 12px 0 0; font-size: 12px; }
+    .install { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .install pre { margin: 0; }
+    .trade { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; align-items: center; color: var(--muted); font-size: 14px; }
+    .controls button { font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+    table.spark { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    table.spark td, table.spark th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    ul.features { columns: 2 280px; padding-left: 1.2em; }
+    footer { color: var(--muted); font-size: 14px; margin-top: 48px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>@profullstack/charts</h1>
+  <p class="lead">Accessible charts in one call: <code>$('#el').chart('pie', data)</code>. Basic charts in SVG, and a live candlestick trading chart on canvas with indicators, timeframes, zoom and pan. Open source (MIT), built on d3.</p>
+  <div class="install">
+    <pre><code>npm i @profullstack/charts</code></pre>
+    <a href="https://github.com/profullstack/charts">GitHub</a> ·
+    <a href="https://www.npmjs.com/package/@profullstack/charts">npm</a> ·
+    <a href="#api">API</a>
+  </div>
+
+  <h2>Live trading chart</h2>
+  <div class="trade">
+    <div id="trade"></div>
+    <div class="controls">
+      <span id="feed-status">Simulated feed: a random walk ticking 4 times a second.</span>
+      <button type="button" id="real">Use real BTC-USD (Coinbase)</button>
+    </div>
+  </div>
+<pre><code>const chart = $('#trade').chart('candlestick', bars, {
+  title: 'BTC/USD',
+  indicators: ['volume', 'sma:20', 'ema:50', 'bb:20:2', 'rsi', 'macd'],
+});
+ws.onmessage = (e) =&gt; chart.push({ price: JSON.parse(e.data).price });  // live ticks
+chart.timeframe('15m');  chart.type('heikin');  chart.addIndicator('vwap');</code></pre>
+  <p>Drag to pan, scroll to zoom, double-click to reset. With the keyboard: focus the chart, then use the arrows to move between candles. Each candle is read out (OHLC, change, volume and indicator values). Shift+arrows pans, <kbd>+</kbd>/<kbd>-</kbd> zooms, and <kbd>Home</kbd>/<kbd>End</kbd> jump.</p>
+
+  <h2>Basic charts</h2>
+  <div class="grid">
+    <div class="card"><div id="line"></div>
+<pre><code>$('#line').chart('line', [
+  { month: 'Jan', visits: 420, signups: 31 }, ...
+], { title: 'Traffic', smooth: true });</code></pre></div>
+    <div class="card"><div id="area"></div>
+<pre><code>$('#area').chart('area', rows, {
+  title: 'Revenue by plan', stacked: true, format: '$,.0f' });</code></pre></div>
+    <div class="card"><div id="bar"></div>
+<pre><code>$('#bar').chart('bar', rows, { title: 'Orders' });</code></pre></div>
+    <div class="card"><div id="scatter"></div>
+<pre><code>$('#scatter').chart('scatter', points, {
+  x: 'latency', y: ['p50', 'p99'] });</code></pre></div>
+    <div class="card"><div id="pie"></div>
+<pre><code>$('#pie').chart('pie', { Chrome: 64, Safari: 19, Firefox: 7, Edge: 5, Other: 5 });</code></pre></div>
+    <div class="card"><div id="donut"></div>
+<pre><code>$('#donut').chart('donut', { BTC: 52, ETH: 30, SOL: 12, USDC: 6 }, {
+  title: 'Portfolio', format: '.0f', centerLabel: 'Assets' });</code></pre></div>
+  </div>
+
+  <h2>Sparklines</h2>
+  <table class="spark">
+    <thead><tr><th scope="col">Ticker</th><th scope="col">30 days</th><th scope="col">Last</th></tr></thead>
+    <tbody id="sparks"></tbody>
+  </table>
+<pre><code>$(cell).chart('sparkline', [12, 14, 13, 17, 16, 19]);</code></pre>
+
+  <h2>Accessibility, built in</h2>
+  <ul class="features">
+    <li>Every chart has a written description built from the data (range, highs, lows, trend).</li>
+    <li>Keyboard: focus any chart and use the arrows; values are announced in a live region.</li>
+    <li>A <em>Data table</em> under each chart, for screen readers and for anyone who wants the numbers.</li>
+    <li>A color-blind-safe palette (Okabe-Ito). Lines also differ by dash, scatter series by shape, and hollow candles mark up moves without color.</li>
+    <li>The legend is a set of real buttons (<code>aria-pressed</code>) that filter series.</li>
+    <li>Light and dark from <code>prefers-color-scheme</code>, forced-colors support, and no motion under reduced motion.</li>
+  </ul>
+
+  <h2 id="api">API</h2>
+<pre><code>import $ from '@profullstack/charts';
+
+const chart = $('#el').chart(type, data, options);   // draw into an element
+const chart = $.chart(type, data, options);          // detached: append chart.el anywhere
+
+chart.update(newData);        // replace data
+chart.set({ title: 'New' });  // merge options
+chart.destroy();
+
+// types: line, area, bar, scatter, pie, donut, sparkline, candlestick (alias: ohlc)
+// data:  [3, 1, 4]  |  { a: 1, b: 2 }  |  [{ x: ..., y1: ..., y2: ... }]  (x = first key, y = other numeric keys)
+// options: title, height, width, x, y, labels, colors, format ('$,.0f' or fn), xFormat,
+//          stacked, smooth, curve ('linear'|'smooth'|'step'), min, max, legend, table, description
+
+// candlestick: data is [{ time, open, high, low, close, volume }] or [[t, o, h, l, c, v]]
+// options: title, symbol, height, indicators, timeframe, timeframes, interval, type, visible, priceFormat, utc
+chart.push({ price, volume, time });                   // tick: updates the forming candle
+chart.push({ time, open, high, low, close, volume });  // bar: replaces or appends
+chart.timeframe('1h');  chart.type('hollow');          // candles | hollow | heikin | ohlc | line | area
+chart.addIndicator('bb:20:2');  chart.removeIndicator('rsi');  chart.fit();
+// indicators: volume, sma, ema, wma, bb, vwap, rsi, macd, stoch, atr   ("name:param:param")
+
+// the math on its own:
+const { sma, ema, rsi, macd, bollinger, vwap, atr, stochastic } = $.indicators;</code></pre>
+  <p>No bundler? <code>&lt;script src="https://unpkg.com/@profullstack/charts/dist/charts.global.js"&gt;&lt;/script&gt;</code> sets <code>window.$</code> (only when nothing else has claimed <code>$</code>, so jQuery is safe) and always sets <code>window.pfcharts</code>.</p>
+
+  <footer>@profullstack/charts is part of the <a href="https://profullstack.com/">Profullstack</a> network. MIT licensed.</footer>
+</main>
+
+<script type="module">
+  import $ from './charts.js';
+
+  // ---------- basic charts ----------
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const traffic = months.map((month, i) => ({ month, visits: Math.round(400 + i * 35 + Math.sin(i) * 60), signups: Math.round(30 + i * 4 + Math.cos(i) * 8) }));
+  $('#line').chart('line', traffic, { title: 'Traffic', smooth: true, height: 260 });
+  const revenue = months.slice(0, 8).map((month, i) => ({ month, Free: 0, Pro: 1200 + i * 210, Team: 800 + i * 260, Enterprise: 2000 + i * 120 }));
+  $('#area').chart('area', revenue, { title: 'Revenue by plan', stacked: true, format: '$,.0f', y: ['Pro', 'Team', 'Enterprise'], height: 260 });
+  $('#bar').chart('bar', months.slice(0, 6).map((month, i) => ({ month, web: 120 + i * 14, mobile: 80 + ((i * 37) % 50) })), { title: 'Orders', height: 260 });
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const points = Array.from({ length: 60 }, () => { const latency = 20 + rand() * 180; return { latency: +latency.toFixed(1), p50: +(latency * 0.6 + rand() * 20).toFixed(1), p99: +(latency * 1.4 + rand() * 60).toFixed(1) }; });
+  $('#scatter').chart('scatter', points, { title: 'Latency vs response (ms)', x: 'latency', y: ['p50', 'p99'], height: 260, table: true });
+  $('#pie').chart('pie', { Chrome: 64, Safari: 19, Firefox: 7, Edge: 5, Other: 5 }, { title: 'Browser share (%)', height: 240 });
+  $('#donut').chart('donut', { BTC: 52, ETH: 30, SOL: 12, USDC: 6 }, { title: 'Portfolio (%)', format: '.0f', centerLabel: 'Assets', height: 240 });
+
+  // ---------- sparklines ----------
+  const tbody = document.getElementById('sparks');
+  for (const [sym, start] of [['AAPL', 190], ['NVDA', 120], ['BTC', 64000], ['ETH', 3200]]) {
+    let v = start;
+    const series = Array.from({ length: 30 }, () => (v *= 1 + (rand() - 0.48) * 0.04));
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<th scope="row">${sym}</th><td></td><td>${series.at(-1).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>`;
+    tbody.append(tr);
+    $(tr.children[1]).chart('sparkline', series, { title: sym, width: 160 });
+  }
+
+  // ---------- trading chart, simulated feed ----------
+  const now = Date.now();
+  const bars = [];
+  let price = 64000;
+  for (let i = 600; i > 0; i--) {
+    const open = price;
+    const steps = Array.from({ length: 12 }, () => (price *= 1 + (rand() - 0.5) * 0.0016));
+    bars.push({ time: Math.floor((now - i * 60000) / 60000) * 60000, open, high: Math.max(open, ...steps), low: Math.min(open, ...steps), close: price, volume: 5 + rand() * 40 });
+  }
+  const chart = $('#trade').chart('candlestick', bars, {
+    title: 'BTC/USD (simulated)', height: 520,
+    indicators: ['volume', 'sma:20', 'ema:50', 'bb:20:2', 'rsi', 'macd'],
+  });
+  let sim = setInterval(() => {
+    price *= 1 + (Math.random() - 0.5) * 0.0012;
+    chart.push({ price, volume: Math.random() * 2 });
+  }, 250);
+
+  // ---------- optional real feed: Coinbase public API (no key) ----------
+  const status = document.getElementById('feed-status');
+  document.getElementById('real').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    status.textContent = 'Loading BTC-USD from Coinbase…';
+    try {
+      const res = await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = (await res.json()).reverse(); // [time, low, high, open, close, volume], newest first
+      clearInterval(sim);
+      chart.update(rows.map(([t, l, h, o, c, v]) => ({ time: t * 1000, open: o, high: h, low: l, close: c, volume: v })), { title: 'BTC/USD (Coinbase)' });
+      const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['ticker'] }));
+      ws.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.type === 'ticker') chart.push({ time: Date.parse(d.time), price: +d.price, volume: +d.last_size });
+      };
+      ws.onerror = () => { status.textContent = 'Coinbase stream failed; showing the last candles.'; };
+      status.textContent = 'Live BTC-USD from Coinbase: REST candles for history, WebSocket ticker for live ticks.';
+    } catch (err) {
+      status.textContent = `Could not reach Coinbase (${err.message}). Still on the simulated feed.`;
+      e.target.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
