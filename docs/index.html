@@ -50,17 +50,24 @@
   <div class="trade">
     <div id="trade"></div>
     <div class="controls">
-      <span id="feed-status">Simulated feed: a random walk ticking 4 times a second.</span>
+      <span id="feed-status">Simulated feed: a random walk ticking 4 times a second. ▲/▼ markers are SMA 20/50 crossovers.</span>
       <button type="button" id="real">Use real BTC-USD (Coinbase)</button>
     </div>
+    <h3 style="margin-top:20px">Market depth (order book)</h3>
+    <div id="depth"></div>
   </div>
 <pre><code>const chart = $('#trade').chart('candlestick', bars, {
   title: 'BTC/USD',
   indicators: ['volume', 'sma:20', 'ema:50', 'bb:20:2', 'rsi', 'macd'],
+  markers: [{ time, side: 'buy', price: 64010, size: 0.5 }],   // green ▲ buys, red ▼ sells
 });
 ws.onmessage = (e) =&gt; chart.push({ price: JSON.parse(e.data).price });  // live ticks
-chart.timeframe('15m');  chart.type('heikin');  chart.addIndicator('vwap');</code></pre>
-  <p>Drag to pan, scroll to zoom, double-click to reset. With the keyboard: focus the chart, then use the arrows to move between candles. Each candle is read out (OHLC, change, volume and indicator values). Shift+arrows pans, <kbd>+</kbd>/<kbd>-</kbd> zooms, and <kbd>Home</kbd>/<kbd>End</kbd> jump.</p>
+chart.mark({ time: Date.now(), side: 'sell', text: 'TP' });            // your bot filled
+chart.timeframe('15m');  chart.type('heikin');  chart.addIndicator('vwap');
+
+const book = $('#depth').chart('depth', { bids: [[price, size], ...], asks: [[price, size], ...] });
+book.update(nextBook);   // stream the order book</code></pre>
+  <p>Drag to pan, scroll to zoom, double-click to reset. With the keyboard: focus the chart, then use the arrows to move between candles. Each candle is read out (OHLC, change, volume, indicator values and any buy/sell markers). Shift+arrows pans, <kbd>+</kbd>/<kbd>-</kbd> zooms, and <kbd>Home</kbd>/<kbd>End</kbd> jump. On the depth chart, the arrows walk the price levels from the deepest bid to the deepest ask.</p>
 
   <h2>Basic charts</h2>
   <div class="grid">
@@ -81,6 +88,42 @@ chart.timeframe('15m');  chart.type('heikin');  chart.addIndicator('vwap');</cod
     <div class="card"><div id="donut"></div>
 <pre><code>$('#donut').chart('donut', { BTC: 52, ETH: 30, SOL: 12, USDC: 6 }, {
   title: 'Portfolio', format: '.0f', centerLabel: 'Assets' });</code></pre></div>
+  </div>
+
+  <h2>More charts</h2>
+  <div class="grid">
+    <div class="card"><div id="m-stat"></div><div id="m-stat2" style="margin-top:14px"></div>
+<pre><code>$('#mrr').chart('stat', { value: 48200, previous: 41000,
+  trend: [...] }, { title: 'MRR', prefix: '$' });</code></pre></div>
+    <div class="card"><div id="m-gauge"></div>
+<pre><code>$('#cpu').chart('gauge', 72, { title: 'CPU', label: '% used',
+  bands: [{ to: 60, color: 'green' }, { to: 85, color: 'orange' }, { to: 100, color: 'red' }] });</code></pre></div>
+    <div class="card"><div id="m-funnel"></div>
+<pre><code>$('#f').chart('funnel', { Visits: 12000, Signups: 1800,
+  Activated: 950, Paid: 310 });</code></pre></div>
+    <div class="card"><div id="m-waterfall"></div>
+<pre><code>$('#w').chart('waterfall', { Revenue: 120, COGS: -45,
+  Payroll: -38, Ads: -12, Interest: 4 }, { title: 'Profit' });</code></pre></div>
+    <div class="card"><div id="m-ranking"></div>
+<pre><code>$('#r').chart('ranking', { 'react': 24.1, 'next': 7.9, ... },
+  { limit: 8 });</code></pre></div>
+    <div class="card"><div id="m-histogram"></div>
+<pre><code>$('#h').chart('histogram', latencies, { bins: 20 });</code></pre></div>
+    <div class="card"><div id="m-boxplot"></div>
+<pre><code>$('#b').chart('boxplot', { us: [...], eu: [...], asia: [...] });</code></pre></div>
+    <div class="card"><div id="m-radar"></div>
+<pre><code>$('#rd').chart('radar', [{ axis: 'Speed', Ours: 8, Theirs: 6 }, ...]);</code></pre></div>
+    <div class="card"><div id="m-treemap"></div>
+<pre><code>$('#t').chart('treemap', rows, { group: 'sector', value: 'cap' });</code></pre></div>
+    <div class="card"><div id="m-heatmap"></div>
+<pre><code>$('#hm').chart('heatmap', [{ day: 'Mon', hour: '9a', visits: 31 }, ...]);</code></pre></div>
+    <div class="card"><div id="m-bubble"></div>
+<pre><code>$('#bb').chart('bubble', countries, { x: 'gdp', y: 'life', size: 'pop' });</code></pre></div>
+    <div class="card"><div id="m-combo"></div>
+<pre><code>$('#cb').chart('combo', rows, { line: 'margin' });          // bars + line
+$('#pc').chart('bar', rows, { stacked: 'percent' });       // 100% stacked</code></pre></div>
+    <div class="card" style="grid-column: 1 / -1"><div id="m-calendar"></div>
+<pre><code>$('#cal').chart('calendar', commitDates, { unit: 'commits' });  // dates, or { '2026-12-01': 4 }</code></pre></div>
   </div>
 
   <h2>Sparklines</h2>
@@ -110,7 +153,9 @@ chart.update(newData);        // replace data
 chart.set({ title: 'New' });  // merge options
 chart.destroy();
 
-// types: line, area, bar, scatter, pie, donut, sparkline, candlestick (alias: ohlc)
+// types: line, area, bar, scatter, pie, donut, sparkline, candlestick (alias: ohlc),
+//        histogram, heatmap, calendar, gauge, radar, treemap, funnel, waterfall,
+//        ranking (barh), boxplot, stat (kpi), depth (orderbook), bubble, combo
 // data:  [3, 1, 4]  |  { a: 1, b: 2 }  |  [{ x: ..., y1: ..., y2: ... }]  (x = first key, y = other numeric keys)
 // options: title, height, width, x, y, labels, colors, format ('$,.0f' or fn), xFormat,
 //          stacked, smooth, curve ('linear'|'smooth'|'step'), min, max, legend, table, description
@@ -179,6 +224,66 @@ const { sma, ema, rsi, macd, bollinger, vwap, atr, stochastic } = $.indicators;<
     chart.push({ price, volume: Math.random() * 2 });
   }, 250);
 
+  // Buy/sell markers: SMA 20/50 crossovers, recomputed as candles close.
+  const { sma } = $.indicators;
+  function crossMarkers() {
+    const b = chart.data;
+    const c = b.map((x) => x.close);
+    const f = sma(c, 20);
+    const s = sma(c, 50);
+    const out = [];
+    for (let i = 1; i < b.length; i++) {
+      if ([f[i], s[i], f[i - 1], s[i - 1]].includes(null)) continue;
+      if (f[i - 1] <= s[i - 1] && f[i] > s[i]) out.push({ time: b[i].time, side: 'buy', price: b[i].close, size: 0.25 });
+      if (f[i - 1] >= s[i - 1] && f[i] < s[i]) out.push({ time: b[i].time, side: 'sell', price: b[i].close, size: 0.25 });
+    }
+    chart.markers(out);
+  }
+  crossMarkers();
+  let markTimer = setInterval(crossMarkers, 5000);
+
+  // ---------- market depth, simulated book around the live price ----------
+  const book = $('#depth').chart('depth', simBook(price), { title: 'BTC/USD', height: 280, table: false });
+  function simBook(p) {
+    const lv = (side) => Array.from({ length: 40 }, (_, i) => [p * (1 + side * (0.00004 + i * 0.00012 + Math.random() * 0.00005)), +(0.05 + Math.random() * (0.4 + i * 0.06)).toFixed(4)]);
+    return { bids: lv(-1), asks: lv(1) };
+  }
+  let bookTimer = setInterval(() => book.update(simBook(price)), 1000);
+
+  // ---------- more charts ----------
+  $('#m-stat').chart('stat', { value: 48200, previous: 41000, trend: [36, 37.5, 39, 41, 40.2, 43, 45.5, 48.2].map((v) => v * 1000) }, { title: 'MRR', prefix: '$', format: ',.0f' });
+  $('#m-stat2').chart('stat', { value: 2.1, previous: 2.6, trend: [3, 2.9, 2.6, 2.6, 2.4, 2.1] }, { title: 'Churn', suffix: '%', goodWhen: 'down' });
+  $('#m-gauge').chart('gauge', 72, { title: 'CPU', label: '% used', format: '.0f', height: 190, bands: [{ to: 60, color: '#0b7a5c' }, { to: 85, color: '#E69F00' }, { to: 100, color: '#d1242f' }] });
+  $('#m-funnel').chart('funnel', { Visits: 12000, Signups: 1800, Activated: 950, Paid: 310 }, { title: 'Checkout funnel', rowHeight: 34 });
+  $('#m-waterfall').chart('waterfall', { Revenue: 120, COGS: -45, Payroll: -38, Ads: -12, Interest: 4 }, { title: 'Profit ($k)', height: 260 });
+  $('#m-ranking').chart('ranking', { react: 24.1, vue: 4.8, next: 7.9, svelte: 1.9, angular: 3.2, solid: 0.6, astro: 1.4, remix: 0.9, qwik: 0.2 }, { title: 'Weekly downloads (M)', limit: 8, format: '.1f' });
+  const lat = Array.from({ length: 600 }, () => Math.round(40 + -Math.log(rand()) * 60 + rand() * 30));
+  $('#m-histogram').chart('histogram', lat, { title: 'Response time (ms)', bins: 24, height: 240 });
+  const reg = (base, spread) => Array.from({ length: 80 }, () => base + (rand() + rand() + rand() - 1.5) * spread + (rand() < 0.04 ? spread * 4 : 0));
+  $('#m-boxplot').chart('boxplot', { US: reg(80, 30), EU: reg(110, 25), Asia: reg(160, 45), LatAm: reg(140, 35) }, { title: 'Latency by region (ms)', format: '.0f', height: 240 });
+  $('#m-radar').chart('radar', [
+    { axis: 'Speed', Ours: 8, Theirs: 6 }, { axis: 'Price', Ours: 7, Theirs: 4 }, { axis: 'Support', Ours: 9, Theirs: 5 },
+    { axis: 'Docs', Ours: 6, Theirs: 8 }, { axis: 'Uptime', Ours: 9, Theirs: 9 }, { axis: 'Features', Ours: 7, Theirs: 8 },
+  ], { title: 'Us vs them', max: 10, height: 300 });
+  $('#m-treemap').chart('treemap', [
+    { name: 'AAPL', sector: 'Tech', cap: 3400 }, { name: 'MSFT', sector: 'Tech', cap: 3100 }, { name: 'NVDA', sector: 'Tech', cap: 2900 },
+    { name: 'GOOGL', sector: 'Tech', cap: 2100 }, { name: 'JPM', sector: 'Finance', cap: 620 }, { name: 'V', sector: 'Finance', cap: 560 },
+    { name: 'BRK', sector: 'Finance', cap: 900 }, { name: 'LLY', sector: 'Health', cap: 740 }, { name: 'UNH', sector: 'Health', cap: 480 },
+    { name: 'XOM', sector: 'Energy', cap: 470 }, { name: 'CVX', sector: 'Energy', cap: 290 },
+  ], { title: 'Market cap ($B)', group: 'sector', value: 'cap', height: 280 });
+  const daysW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const hours = ['6a', '9a', '12p', '3p', '6p', '9p'];
+  $('#m-heatmap').chart('heatmap', daysW.flatMap((day, d) => hours.map((hour, k) => ({ hour, day, visits: Math.round((d < 5 ? 40 : 18) * Math.sin((k + 1) / 2.2) + rand() * 12) }))), { title: 'Visits by day and hour' });
+  $('#m-bubble').chart('bubble', [
+    { gdp: 65, life: 78.5, pop: 333, name: 'US' }, { gdp: 12.6, life: 78.2, pop: 1412, name: 'China' }, { gdp: 2.4, life: 70.8, pop: 1417, name: 'India' },
+    { gdp: 48, life: 81.7, pop: 84, name: 'Germany' }, { gdp: 34, life: 84.5, pop: 125, name: 'Japan' }, { gdp: 8.9, life: 75.3, pop: 216, name: 'Brazil' },
+    { gdp: 2.1, life: 52.7, pop: 218, name: 'Nigeria' }, { gdp: 12.2, life: 69.4, pop: 144, name: 'Russia' },
+  ], { title: 'GDP per capita ($k) vs life expectancy', x: 'gdp', y: 'life', size: 'pop', zero: false, height: 260, labels: { life: 'Life expectancy' } });
+  $('#m-combo').chart('combo', months.slice(0, 8).map((month, i) => ({ month, revenue: 80 + i * 12 + (i % 3) * 9, costs: 60 + i * 7, margin: 20 + i * 5 + (i % 3) * 9 })), { title: 'Revenue, costs and margin ($k)', line: 'margin', height: 260 });
+  const commits = [];
+  for (let d = 0; d < 365; d++) { const n = rand() < 0.35 ? 0 : Math.floor(rand() * rand() * 14); for (let k = 0; k < n; k++) commits.push(new Date(now - d * 864e5)); }
+  $('#m-calendar').chart('calendar', commits, { title: 'Commits in the last year', unit: 'commits' });
+
   // ---------- optional real feed: Coinbase public API (no key) ----------
   const status = document.getElementById('feed-status');
   document.getElementById('real').addEventListener('click', async (e) => {
@@ -189,7 +294,18 @@ const { sma, ema, rsi, macd, bollinger, vwap, atr, stochastic } = $.indicators;<
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = (await res.json()).reverse(); // [time, low, high, open, close, volume], newest first
       clearInterval(sim);
+      clearInterval(bookTimer);
       chart.update(rows.map(([t, l, h, o, c, v]) => ({ time: t * 1000, open: o, high: h, low: l, close: c, volume: v })), { title: 'BTC/USD (Coinbase)' });
+      crossMarkers();
+      // Real order book: Coinbase level 2 REST, top 50 levels a side, every 2 seconds.
+      const pollBook = async () => {
+        try {
+          const b = await (await fetch('https://api.exchange.coinbase.com/products/BTC-USD/book?level=2')).json();
+          book.update({ bids: b.bids.slice(0, 50), asks: b.asks.slice(0, 50) }, { title: 'BTC-USD (Coinbase)' });
+        } catch { /* keep the last book */ }
+      };
+      pollBook();
+      bookTimer = setInterval(pollBook, 2000);
       const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
       ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['ticker'] }));
       ws.onmessage = (m) => {

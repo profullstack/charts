@@ -80,7 +80,7 @@ describe('$ api', () => {
   });
 
   it('throws a helpful error on unknown types', () => {
-    expect(() => $('#c').chart('radar', [])).toThrow(/unknown chart type "radar"/);
+    expect(() => $('#c').chart('nope', [])).toThrow(/unknown chart type "nope"/);
   });
 
   it('injects the stylesheet once', () => {

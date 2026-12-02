@@ -2,7 +2,26 @@ export type ChartType =
   | 'line' | 'area' | 'bar' | 'column' | 'scatter'
   | 'pie' | 'donut' | 'doughnut' | 'sparkline'
   | 'candlestick' | 'candles' | 'ohlc' | 'trading'
+  | 'histogram' | 'heatmap' | 'calendar' | 'gauge' | 'meter' | 'radar' | 'treemap'
+  | 'funnel' | 'waterfall' | 'barh' | 'hbar' | 'ranking' | 'boxplot' | 'box'
+  | 'stat' | 'kpi' | 'depth' | 'orderbook' | 'bubble' | 'combo'
   | (string & {});
+
+/** depth: price levels as [price, size] or { price, size }. */
+export interface OrderBook {
+  bids: Array<[number | string, number | string, ...unknown[]] | { price: number; size: number }>;
+  asks: Array<[number | string, number | string, ...unknown[]] | { price: number; size: number }>;
+}
+
+export interface Marker {
+  time: number | string | Date;
+  side: 'buy' | 'sell';
+  price?: number;
+  size?: number;
+  /** Label under/over the triangle. Default B or S. */
+  text?: string;
+  color?: string;
+}
 
 /** [3, 1, 4] | { a: 1, b: 2 } | [{ x: ..., y1: ..., y2: ... }] */
 export type ChartData = number[] | Record<string, number> | Array<Record<string, unknown>>;
@@ -27,7 +46,6 @@ export interface ChartOptions {
   format?: Formatter;
   /** d3-format / d3-time-format specifier or a function, for x values. */
   xFormat?: Formatter;
-  stacked?: boolean;
   smooth?: boolean;
   curve?: 'linear' | 'smooth' | 'step';
   points?: boolean;
@@ -40,6 +58,40 @@ export interface ChartOptions {
   table?: boolean;
   innerRadius?: number;
   centerLabel?: string;
+  /** bar / area: true, or 'percent' for 100% stacking. */
+  stacked?: boolean | 'percent';
+  /** combo: series keys drawn as lines over the bars. */
+  line?: string | string[];
+  /** bubble: key that sizes each point. */
+  size?: string;
+  maxRadius?: number;
+  /** histogram bin count; heatmap/boxplot/treemap value key; treemap group key. */
+  bins?: number;
+  value?: string;
+  group?: string;
+  /** ranking / barh */
+  sort?: boolean;
+  limit?: number;
+  /** gauge: colored bands, e.g. [{ to: 60, color: 'green' }, { to: 100, color: 'red' }] */
+  bands?: Array<{ to: number; color: string }>;
+  label?: string;
+  /** waterfall */
+  total?: boolean;
+  totalLabel?: string;
+  start?: number;
+  /** calendar */
+  unit?: string;
+  from?: string | Date;
+  to?: string | Date;
+  /** stat */
+  prefix?: string;
+  suffix?: string;
+  goodWhen?: 'up' | 'down';
+  compareLabel?: string;
+  /** depth: window around mid in percent */
+  range?: number;
+  priceFormat?: (v: number) => string;
+  sizeFormat?: Formatter;
   /** sparkline */
   color?: string;
   trend?: boolean;
@@ -82,6 +134,8 @@ export interface CandlestickOptions {
   utc?: boolean;
   toolbar?: boolean;
   maxBars?: number;
+  /** Buy / sell triangles on candles. */
+  markers?: Marker[];
 }
 
 export interface Chart {
@@ -103,12 +157,16 @@ export interface CandlestickChart extends Chart {
   addIndicator(spec: string): this;
   removeIndicator(specOrName: string): this;
   readonly indicators: string[];
+  markers(): Marker[];
+  markers(list: Marker[]): this;
+  mark(marker: Marker): this;
   fit(): this;
 }
 
 export interface Wrapped {
   el: HTMLElement;
   chart(type: 'candlestick' | 'candles' | 'ohlc' | 'trading', data: Array<Bar | number[]>, options?: CandlestickOptions): CandlestickChart;
+  chart(type: 'depth' | 'orderbook', data: OrderBook, options?: ChartOptions): Chart;
   chart(type: ChartType, data: ChartData, options?: ChartOptions): Chart;
   chart(config: { type: ChartType; data: unknown } & Record<string, unknown>): Chart;
   readonly current: Chart | null;

@@ -115,6 +115,32 @@ export const css = `
 :where(.pfc-muted) { color: var(--pfc-muted); }
 :where(.pfc-up) { color: var(--pfc-up); }
 :where(.pfc-down) { color: var(--pfc-down); }
+/* more charts */
+:where(.pfc-on) { stroke: var(--pfc-text); stroke-width: 2; }
+:where(.pfc-cell) { stroke: transparent; }
+:where(.pfc-cell-label, .pfc-bar-value, .pfc-funnel-value) { font-size: 11px; font-variant-numeric: tabular-nums; }
+:where(.pfc-bar-value, .pfc-funnel-value, .pfc-funnel-label, .pfc-radar-label) { fill: var(--pfc-text); font-size: 12px; }
+:where(.pfc-scale) { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--pfc-muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+:where(.pfc-scale i) { display: inline-block; width: 140px; height: 10px; border-radius: 3px; }
+:where(.pfc-steps b) { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+:where(.pfc-track) { fill: var(--pfc-grid); }
+:where(.pfc-radar-area) { fill-opacity: 0.15; stroke-width: 2; }
+:where(.pfc-tm-group) { fill: none; stroke: var(--pfc-grid); }
+:where(.pfc-tm-group-label) { fill: var(--pfc-text); font-size: 11px; font-weight: 600; }
+:where(.pfc-tm-leaf) { stroke: var(--pfc-bg); }
+:where(.pfc-tm-value) { font-weight: 400; }
+:where(.pfc-box) { stroke: currentColor; stroke-width: 1.5; }
+:where(.pfc-box-body) { fill: currentColor; fill-opacity: 0.18; }
+:where(.pfc-box-median) { stroke-width: 3; }
+:where(.pfc-box-outlier) { fill: var(--pfc-bg); }
+:where(.pfc-bubble) { fill-opacity: 0.55; stroke: var(--pfc-bg); }
+:where(.pfc-depth-area) { fill-opacity: 0.18; }
+:where(.pfc-depth-line) { fill: none; stroke-width: 2; }
+:where(.pfc-depth-head) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+:where(.pfc-stat) { display: grid; gap: 2px; }
+:where(.pfc-stat-label) { color: var(--pfc-muted); font-size: 13px; }
+:where(.pfc-stat-value) { font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+:where(.pfc-stat-delta) { font-size: 13px; font-weight: 600; }
 @media (forced-colors: active) {
   :where(.pfc-line) { stroke: CanvasText !important; }
   :where(.pfc-bar, .pfc-slice, .pfc-point) { forced-color-adjust: none; }
