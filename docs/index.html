@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@profullstack/charts: accessible charts in one call</title>
   <meta name="description" content="$('#el').chart('pie', data). Accessible line, area, bar, scatter, pie, donut and sparkline charts, plus a live candlestick trading chart with indicators. Open source, built on d3.">
-  <link rel="canonical" href="https://profullstack.com/charts/">
+  <link rel="canonical" href="https://profullstack.com/charts">
   <style>
     :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --muted: #59636e; --line: rgba(127,127,127,.22); --code: #f6f8fa; }
     @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --code: #161b22; } }
@@ -127,7 +127,10 @@ chart.addIndicator('bb:20:2');  chart.removeIndicator('rsi');  chart.fit();
 const { sma, ema, rsi, macd, bollinger, vwap, atr, stochastic } = $.indicators;</code></pre>
   <p>No bundler? <code>&lt;script src="https://unpkg.com/@profullstack/charts/dist/charts.global.js"&gt;&lt;/script&gt;</code> sets <code>window.$</code> (only when nothing else has claimed <code>$</code>, so jQuery is safe) and always sets <code>window.pfcharts</code>.</p>
 
-  <footer>@profullstack/charts is part of the <a href="https://profullstack.com/">Profullstack</a> network. MIT licensed.</footer>
+  <footer>
+    <p>@profullstack/charts is part of the <a href="https://profullstack.com/">Profullstack</a> network. MIT licensed.</p>
+    <nav aria-label="Profullstack webring"><a href="https://rssamplifier.com/ring/profullstack/previous">← Previous</a> · Profullstack webring · <a href="https://rssamplifier.com/ring/profullstack/next">Next →</a></nav>
+  </footer>
 </main>
 
 <script type="module">
