@@ -106,6 +106,8 @@ export function candlestick(el, data, opts = {}) {
   let priceFmt = o.priceFormat ?? autoPriceFormat(1);
   let lastLive = 0;
   let destroyed = false;
+  const toMarker = (m) => ({ ...m, side: String(m.side ?? m.type ?? 'buy').toLowerCase().startsWith('s') ? 'sell' : 'buy', time: toMs(m.time ?? m.t ?? Date.now()), price: m.price != null ? +m.price : undefined });
+  let markers = (o.markers ?? []).map(toMarker);
 
   // ---------- DOM ----------
   el.replaceChildren();
@@ -383,6 +385,58 @@ export function candlestick(el, data, opts = {}) {
     }
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
+    drawMarkers(L, C, from, to, y);
+  }
+
+  // Buy / sell markers: green ▲ under the candle for buys, red ▼ over it for sells.
+  function markersAt(i) {
+    if (!markers.length || !bars[i]) return [];
+    const t = bars[i].time;
+    return markers.filter((m) => bucket(m.time, tfMs) === t);
+  }
+
+  function drawMarkers(L, C, from, to, y) {
+    if (!markers.length) return;
+    const size = Math.max(5, Math.min(9, L.barW * 0.45));
+    for (let i = from; i <= to; i++) {
+      const list = markersAt(i);
+      if (!list.length) continue;
+      const X = xOf(i, L);
+      let below = 0;
+      let above = 0;
+      for (const mk of list) {
+        const buy = mk.side === 'buy';
+        const col = mk.color ?? (buy ? C.up : C.down);
+        const yy = buy ? y(shown[i].low) + 6 + below * (size * 2 + 4) : y(shown[i].high) - 6 - above * (size * 2 + 4);
+        if (buy) below++; else above++;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        if (buy) { ctx.moveTo(X, yy); ctx.lineTo(X + size, yy + size * 1.6); ctx.lineTo(X - size, yy + size * 1.6); }
+        else { ctx.moveTo(X, yy); ctx.lineTo(X + size, yy - size * 1.6); ctx.lineTo(X - size, yy - size * 1.6); }
+        ctx.closePath();
+        ctx.fill();
+        // Dotted line at the fill price, if one was given.
+        if (mk.price != null) {
+          ctx.strokeStyle = col;
+          ctx.setLineDash([1, 2]);
+          ctx.beginPath();
+          ctx.moveTo(X - L.barW, Math.round(y(mk.price)) + 0.5);
+          ctx.lineTo(X + L.barW, Math.round(y(mk.price)) + 0.5);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        const label = mk.text ?? (buy ? 'B' : 'S');
+        if (label) {
+          ctx.fillStyle = col;
+          ctx.textAlign = 'center';
+          ctx.fillText(label, X, buy ? yy + size * 1.6 + 8 : yy - size * 1.6 - 8);
+        }
+      }
+    }
+  }
+
+  function markerText(m) {
+    return `${m.side === 'buy' ? 'Buy' : 'Sell'}${m.size != null ? ` ${m.size}` : ''}${m.price != null ? ` at ${priceFmt(m.price)}` : ''}${m.text && m.text !== 'B' && m.text !== 'S' ? ` (${m.text})` : ''}`;
   }
 
   function drawSub(p, L, C, from, to, bw) {
@@ -558,7 +612,8 @@ export function candlestick(el, data, opts = {}) {
       `O <b>${priceFmt(b.open)}</b> H <b>${priceFmt(b.high)}</b> L <b>${priceFmt(b.low)}</b> C <b>${priceFmt(b.close)}</b> ` +
       `<span class="pfc-${dir}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>` +
       (specs.some((s) => s.name === 'volume') ? ` <span class="pfc-muted">Vol ${volFormat.format(bars[i].volume || 0)}</span>` : '') +
-      `</div>${ind.length ? `<div class="pfc-ind">${ind.join(' ')}</div>` : ''}`;
+      `</div>${ind.length ? `<div class="pfc-ind">${ind.join(' ')}</div>` : ''}` +
+      markersAt(i).map((mk) => `<div class="pfc-${mk.side === 'buy' ? 'up' : 'down'}">${mk.side === 'buy' ? '▲' : '▼'} ${esc(markerText(mk))}</div>`).join('');
   }
 
   let summaryAt = 0;
@@ -583,7 +638,7 @@ export function candlestick(el, data, opts = {}) {
   function announce(i) {
     const { b, chg } = barText(i);
     const ind = computed.flatMap((c) => Object.entries(c.values).filter(([, a]) => a[i] != null).map(([n, a]) => `${n} ${c.def.range ? a[i].toFixed(1) : priceFmt(a[i])}`));
-    live.textContent = `${fmtBarTime(b.time, true)}. Open ${priceFmt(b.open)}, high ${priceFmt(b.high)}, low ${priceFmt(b.low)}, close ${priceFmt(b.close)}, ${chg >= 0 ? 'up' : 'down'} ${Math.abs(chg).toFixed(2)}%. Volume ${volFormat.format(bars[i].volume || 0)}.${ind.length ? ' ' + ind.join(', ') + '.' : ''}`;
+    live.textContent = `${fmtBarTime(b.time, true)}. Open ${priceFmt(b.open)}, high ${priceFmt(b.high)}, low ${priceFmt(b.low)}, close ${priceFmt(b.close)}, ${chg >= 0 ? 'up' : 'down'} ${Math.abs(chg).toFixed(2)}%. Volume ${volFormat.format(bars[i].volume || 0)}.${ind.length ? ' ' + ind.join(', ') + '.' : ''}${markersAt(i).map((mk) => ' ' + markerText(mk) + '.').join('')}`;
   }
 
   // ---------- interaction ----------
@@ -761,6 +816,22 @@ export function candlestick(el, data, opts = {}) {
     },
     get indicators() { return specs.map((s) => s.id); },
     /** Snap back to the latest candle at the default zoom. */
+    /**
+     * Buy/sell markers: [{ time, side: 'buy' | 'sell', price?, size?, text? }].
+     * Replaces the list; call with no argument to read it.
+     */
+    markers(list) {
+      if (list === undefined) return markers.slice();
+      markers = (list ?? []).map(toMarker);
+      schedule();
+      return api;
+    },
+    /** Add one marker, e.g. when your bot fills an order. */
+    mark(m) {
+      markers.push(toMarker(m));
+      schedule();
+      return api;
+    },
     fit() {
       view.offset = 0;
       view.count = o.visible ?? 120;

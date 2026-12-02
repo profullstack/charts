@@ -47,6 +47,27 @@ It sets `window.$` only when nothing else has claimed `$`, so jQuery is safe. It
 | `sparkline` | `[numbers]` |
 | `candlestick` (`ohlc`) | `[{ time, open, high, low, close, volume }]` or `[[t, o, h, l, c, v]]`. `time` can be ms, unix seconds, a Date or an ISO string |
 
+### More types
+
+| type | data | notable options |
+| --- | --- | --- |
+| `histogram` | `[numbers]` or rows + `value` | `bins` |
+| `heatmap` | `[{ x, y, value }]` or `{ x: [...], y: [...], values: [[...]] }` | `colors`, `min`, `max` (diverging colors when values cross 0) |
+| `calendar` | a list of dates (counted per day), `{ '2026-12-01': 4 }`, or `[{ date, value }]` | `unit`, `from`, `to`, `colors` |
+| `gauge` (`meter`) | `72` or `{ value, min, max }` | `bands: [{ to, color }]`, `label` (renders as an ARIA `meter`) |
+| `radar` | `[{ axis: 'Speed', A: 3, B: 5 }]` | `max` |
+| `treemap` | `{ label: value }`, rows + `group`/`value`, or a `{ name, children }` tree | `group`, `value` |
+| `funnel` | `{ step: value }` in order | shows the share of previous and of first |
+| `waterfall` | `{ step: delta }` | `total`, `start`, `totalLabel` |
+| `ranking` / `barh` | `{ label: value }` | `sort` (ranking sorts), `limit` |
+| `boxplot` | `{ group: [numbers] }` or rows + `x`/`value` | quartiles, 1.5×IQR whiskers, outliers |
+| `stat` (`kpi`) | `48200`, `{ value, previous, trend: [...] }` | `prefix`, `suffix`, `goodWhen: 'down'` |
+| `depth` (`orderbook`) | `{ bids: [[price, size]], asks: [[price, size]] }` | `range` (± % around mid). Feed it by calling `update(book)` |
+| `bubble` | scatter rows | `size: 'key'` |
+| `combo` | bar rows | `line: 'key'` draws that series as a line |
+
+Bars and areas also take `stacked: 'percent'`.
+
 ## Options
 
 Every chart: `title`, `description`, `height`, `width` (omit it to fill the container and
@@ -83,6 +104,18 @@ chart.timeframe('1h');      // resamples; read it back with chart.timeframe()
 chart.type('heikin');
 chart.addIndicator('vwap'); chart.removeIndicator('rsi'); chart.indicators;
 chart.fit();                // back to the latest candle
+
+// Buy / sell markers: green ▲ under the candle, red ▼ over it, read out on keyboard focus.
+chart.markers([{ time, side: 'buy', price: 64010, size: 0.5 }, { time, side: 'sell', text: 'TP' }]);
+chart.mark({ time: Date.now(), side: 'buy', price: 64100 });   // add one, e.g. on a fill
+```
+
+Market depth (the buy/sell "valley"): bids are a green stepped area to the left of mid and
+asks a red one to the right. Stream the book with `update`:
+
+```js
+const book = $('#depth').chart('depth', { bids, asks }, { title: 'BTC-USD' });
+setInterval(async () => book.update(await (await fetch(bookUrl)).json()), 2000);
 ```
 
 Indicator specs take the form `name:param:param`: `volume`, `sma:20`, `ema:50`, `wma:20`,

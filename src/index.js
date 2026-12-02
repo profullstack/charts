@@ -8,6 +8,7 @@
 //   const c = $.chart('bar', [3, 1, 4]);  document.body.append(c.el);  // detached
 import { cartesian, pie, sparkline } from './basic.js';
 import { candlestick } from './candlestick.js';
+import { histogram, heatmap, calendar, gauge, radar, treemap, funnel, waterfall, barh, boxplot, stat, depth } from './more.js';
 import { resolveEl } from './core.js';
 import { injectCss, css } from './style.js';
 import * as indicators from './indicators.js';
@@ -22,6 +23,15 @@ const types = {
   sparkline: (el, d, o) => sparkline(el, d, o),
   candlestick: (el, d, o) => candlestick(el, d, o),
 };
+Object.assign(types, { histogram, heatmap, calendar, gauge, radar, treemap, funnel, waterfall, barh, boxplot, stat, depth });
+types.bubble = (el, d, o) => cartesian(el, d, o, 'scatter');
+types.combo = (el, d, o) => cartesian(el, d, o, 'bar');
+types.ranking = (el, d, o) => barh(el, d, { sort: true, ...o });
+types.hbar = types.barh;
+types.box = types.boxplot;
+types.kpi = types.stat;
+types.orderbook = types.depth;
+types.meter = types.gauge;
 types.column = types.bar;
 types.doughnut = types.donut;
 types.candles = types.candlestick;
@@ -72,7 +82,7 @@ $.types = () => Object.keys(types);
 $.indicators = indicators;
 $.css = css;
 $.injectCss = true;
-$.version = '0.1.0';
+$.version = '0.2.0';
 
 export { $, indicators, css };
 export { parseTf, resample, toBar } from './candlestick.js';

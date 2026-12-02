@@ -39,7 +39,7 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-const SVG_TAGS = new Set(['svg', 'g', 'path', 'line', 'rect', 'circle', 'text', 'title', 'desc', 'polyline']);
+const SVG_TAGS = new Set(['svg', 'g', 'path', 'line', 'rect', 'circle', 'ellipse', 'text', 'tspan', 'title', 'desc', 'polyline', 'polygon', 'defs', 'linearGradient', 'stop', 'clipPath', 'pattern']);
 
 const isDateLike = (v) => v instanceof Date || (typeof v === 'string' && /^\d{4}-\d{2}(-\d{2})?([T ][\d:.]+Z?)?/.test(v) && !Number.isNaN(Date.parse(v)));
 

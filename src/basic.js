@@ -1,5 +1,5 @@
 // SVG charts: line, area, bar, scatter, pie, donut, sparkline.
-import { scaleLinear, scaleUtc, scaleBand, scalePoint } from 'd3-scale';
+import { scaleLinear, scaleUtc, scaleBand, scalePoint, scaleSqrt } from 'd3-scale';
 import { line as d3line, area as d3area, pie as d3pie, arc as d3arc, stack as d3stack, stackOffsetDiverging, curveMonotoneX, curveLinear, curveStepAfter } from 'd3-shape';
 import { extent } from 'd3-array';
 import {
@@ -7,9 +7,9 @@ import {
 } from './core.js';
 
 const CURVES = { linear: curveLinear, smooth: curveMonotoneX, step: curveStepAfter };
-const KEYS_HELP = 'Use the left and right arrow keys to move between values. Home and End jump to the first and last.';
+export const KEYS_HELP = 'Use the left and right arrow keys to move between values. Home and End jump to the first and last.';
 
-function baseApi(el, state, render, cleanup) {
+export function baseApi(el, state, render, cleanup) {
   return {
     el,
     kind: state.kind,
@@ -31,7 +31,7 @@ function baseApi(el, state, render, cleanup) {
   };
 }
 
-function keyNav(plot, count, getActive, setActive) {
+export function keyNav(plot, count, getActive, setActive) {
   plot.addEventListener('keydown', (e) => {
     const n = count();
     if (!n) return;
@@ -48,7 +48,7 @@ function keyNav(plot, count, getActive, setActive) {
   plot.addEventListener('blur', () => setActive(-1));
 }
 
-function legend(series, hidden, onToggle) {
+export function legend(series, hidden, onToggle) {
   return h(
     'div',
     { class: 'pfc-legend', role: 'group', 'aria-label': 'Series (press to show or hide)' },
@@ -68,8 +68,19 @@ export function cartesian(el, data, opts = {}, kind = 'line') {
 
   function render() {
     const o = state.opts;
-    const n = normalize(state.data, o);
-    const fmtY = makeFormat(o.format, defaultNumber);
+    let n = normalize(state.data, o);
+    // stacked: 'percent' turns every row into shares of 100.
+    const percent = o.stacked === 'percent' && (kind === 'bar' || kind === 'area');
+    if (percent) {
+      const rows2 = n.rows.map((r) => {
+        const total = n.ys.reduce((a, k) => a + Math.abs(+r[k] || 0), 0);
+        const out = { [n.x]: r[n.x] };
+        for (const k of n.ys) out[k] = total ? ((+r[k] || 0) / total) * 100 : 0;
+        return out;
+      });
+      n = normalize(rows2, { ...o, x: n.x, y: n.ys });
+    }
+    const fmtY = makeFormat(o.format, percent ? (v) => (v == null ? '–' : `${Math.round(v * 10) / 10}%`) : defaultNumber);
     const fmtX = makeFormat(o.xFormat, defaultX(n.xType));
     const f = frame(el, o, kind);
     const W = width(el, o);
@@ -79,14 +90,20 @@ export function cartesian(el, data, opts = {}, kind = 'line') {
     const xs = n.series[0]?.values.map((v) => v.x) ?? [];
     const stacked = !!o.stacked && (kind === 'bar' || kind === 'area');
     const zero = o.zero ?? (kind === 'bar' || kind === 'area');
+    // Combo: on a bar chart, `line: 'key'` (or keys) draws those series as lines.
+    const lineKeys = new Set(kind === 'bar' ? [].concat(o.line ?? []) : []);
+    const stackSeries = vis.filter((s) => !lineKeys.has(s.key));
+    // Bubble: on a scatter, `size: 'key'` scales each point's area.
+    const sizeOf = kind === 'scatter' && o.size ? (v) => +v.row[o.size] || 0 : null;
 
     // y extent
     let stackData = null;
     let lo = Infinity;
     let hi = -Infinity;
-    if (stacked && vis.length) {
-      stackData = d3stack().keys(vis.map((s) => s.key)).value((r, k) => +r[k] || 0).offset(stackOffsetDiverging)(n.rows);
+    if (stacked && stackSeries.length) {
+      stackData = d3stack().keys(stackSeries.map((s) => s.key)).value((r, k) => +r[k] || 0).offset(stackOffsetDiverging)(n.rows);
       for (const layer of stackData) for (const [a, b] of layer) { lo = Math.min(lo, a, b); hi = Math.max(hi, a, b); }
+      for (const s of vis) if (lineKeys.has(s.key)) for (const v of s.values) if (v.y != null) { lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
     } else {
       for (const s of vis) for (const v of s.values) if (v.y != null) { lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
     }
@@ -158,8 +175,14 @@ export function cartesian(el, data, opts = {}, kind = 'line') {
         if (o.points ?? rows <= 40) for (const p of pts) if (p.defined) marks.append(h('circle', { class: 'pfc-dot', cx: px(p.x), cy: y(p.y1), r: 2.5, style: `fill:${s.color}` }));
       });
     } else if (kind === 'bar') {
-      const inner = scaleBand().domain(vis.map((s) => s.key)).range([0, bw]).padding(0.08);
-      vis.forEach((s, si) => {
+      const inner = scaleBand().domain(stackSeries.map((s) => s.key)).range([0, bw]).padding(0.08);
+      for (const s of vis) {
+        if (!lineKeys.has(s.key)) continue;
+        const l = d3line().defined((v) => v.y != null).x((v) => px(v.x)).y((v) => y(v.y)).curve(CURVES[o.curve] ?? curveLinear);
+        // appended after the bars below, so the lines sit on top
+        s._line = h('path', { class: 'pfc-line', d: l(s.values), style: `stroke:${s.color}`, 'stroke-dasharray': s.dash || null });
+      }
+      stackSeries.forEach((s, si) => {
         s.values.forEach((v, i) => {
           if (v.y == null) return;
           let y0;
@@ -171,6 +194,17 @@ export function cartesian(el, data, opts = {}, kind = 'line') {
           marks.append(h('rect', { class: 'pfc-bar', x: bx, y: top, width: Math.max(1, w), height: Math.max(0, Math.abs(y(y0) - y(y1))), style: `fill:${s.color}`, rx: 2 }));
         });
       });
+      for (const s of vis) {
+        if (!s._line) continue;
+        marks.append(s._line);
+        for (const v of s.values) if (v.y != null) marks.append(h('circle', { class: 'pfc-dot', cx: px(v.x), cy: y(v.y), r: 3, style: `fill:${s.color}` }));
+      }
+    } else if (kind === 'scatter' && sizeOf) {
+      const maxSize = Math.max(1, ...vis.flatMap((s) => s.values.map(sizeOf)));
+      const r = scaleSqrt().domain([0, maxSize]).range([0, o.maxRadius ?? 26]);
+      const pts = vis.flatMap((s) => s.values.filter((v) => v.y != null).map((v) => ({ s, v, r: r(sizeOf(v)) })));
+      pts.sort((a, b) => b.r - a.r); // big ones underneath
+      for (const p of pts) marks.append(h('circle', { class: 'pfc-point pfc-bubble', cx: px(p.v.x), cy: y(p.v.y), r: Math.max(2, p.r), style: `fill:${p.s.color}` }));
     } else if (kind === 'scatter') {
       vis.forEach((s, si) => {
         const shape = si % 3;
@@ -202,17 +236,18 @@ export function cartesian(el, data, opts = {}, kind = 'line') {
       guide.setAttribute('visibility', kind === 'bar' ? 'hidden' : 'visible');
       const lines = vis.map((s, si) => {
         const v = s.values[i];
-        if (v.y != null && kind !== 'bar') {
-          const yy = stackData ? stackData[si][i][1] : v.y;
+        if (v.y != null && (kind !== 'bar' || lineKeys.has(s.key))) {
+          const yy = stackData && kind === 'area' ? stackData[si][i][1] : v.y;
           hl.append(h('circle', { cx: gxp, cy: y(yy), r: 5, class: 'pfc-active', style: `stroke:${s.color}` }));
         }
         return { s, v };
       });
       if (kind === 'bar') hl.append(h('rect', { class: 'pfc-band', x: x(String(xv)) - x.step() * x.paddingInner() / 2, y: 0, width: x.step(), height: ih }));
-      const html = `<strong>${esc(fmtX(xv))}</strong>` + lines.map(({ s, v }) => `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${esc(fmtY(v.y))}</b></div>`).join('');
+      const extra = (v) => (sizeOf ? ` (${o.size} ${defaultNumber(sizeOf(v))})` : '');
+      const html = `<strong>${esc(fmtX(xv))}</strong>` + lines.map(({ s, v }) => `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${esc(fmtY(v.y))}</b>${esc(extra(v))}</div>`).join('');
       const topY = Math.min(...lines.map(({ v }) => (v.y == null ? ih : y(v.y))));
       showTip(f.tip, f.plot, html, gxp + m.left, topY + m.top);
-      if (announce) f.live.textContent = `${fmtX(xv)}: ${lines.map(({ s, v }) => `${s.name} ${fmtY(v.y)}`).join(', ')}`;
+      if (announce) f.live.textContent = `${fmtX(xv)}: ${lines.map(({ s, v }) => `${s.name} ${fmtY(v.y)}${extra(v)}`).join(', ')}`;
     };
     const indexAt = (mx) => {
       if (band) {
